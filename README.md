@@ -1,76 +1,77 @@
-# CodeMorph AI
+# CodeMorph
 
-A web app that converts code from one programming language to another and shows both versions side by side.
+Converts JavaScript into Python and Python into JavaScript, then runs both programs to check that they print the same thing.
 
-![React](https://img.shields.io/badge/React-20232A?style=flat&logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)
-![OpenAI](https://img.shields.io/badge/OpenAI-412991?style=flat&logoColor=white)
-
-**Live demo:** not hosted yet. Follow the steps below to run it.
+**Live:** https://vaishnavikillamsetty.github.io/CodeMorph-Ai/
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    UI["React editor"] -- "code + languages" --> API["FastAPI"]
-    API -- "convert" --> AI["OpenAI"]
-    AI -- "converted code" --> API
-    API <--> DB[("PostgreSQL<br/>users, history, usage")]
-    API --> V["Side-by-side<br/>view"]
+    A["Your code"] --> B["Read into a syntax tree<br/>acorn or Python's own ast"]
+    B --> C["Written in the<br/>other language"]
+    C --> D["Both programs run<br/>in the browser"]
+    D --> E{"Same output?"}
 ```
 
-## Features
+- The JavaScript and Python converter runs entirely in the browser. No account, no server, no AI.
+- Python is the real interpreter, compiled for the browser by [Pyodide](https://pyodide.org/). It loads the first time it is needed.
+- Programs run in a web worker and are stopped after 6 seconds, so an endless loop cannot freeze the page.
+- Code that the converter does not cover is refused with its line number. It never guesses.
+- An optional FastAPI server adds accounts, saved history, 14 more languages through OpenAI, and a page where an admin manages people.
 
-- 16 languages to choose from, including Python, TypeScript, Java, C++, Go and Rust
-- Code editor and a difference view
-- User accounts, saved conversion history and a free conversion limit
-- Admin dashboard with usage figures
+**Covered:** functions, closures, classes, loops, lists, dictionaries, sets, text methods, destructuring, comprehensions, f-strings, sorting, errors and `switch`.
+**Not covered:** async code, generators, regular expressions, `with`, and imports other than a few standard ones.
 
-## Run it locally
+## Run it
 
-You need Python (tested with 3.10), [Node.js](https://nodejs.org/) 22 and [PostgreSQL](https://www.postgresql.org/) with an empty database named `codemorph`.
-
-**1. Start the API** at http://localhost:8000
+You need Node.js 22.18 or newer.
 
 ```bash
 git clone https://github.com/Vaishnavikillamsetty/CodeMorph-Ai.git
-cd CodeMorph-Ai/backend
-python -m venv venv
-```
-
-Activate the environment with `venv\Scripts\activate` on Windows, or `source venv/bin/activate` on macOS and Linux. Then:
-
-```bash
-pip install -r requirements.txt
-cp .env.example .env
-```
-
-In `.env`, check `DATABASE_URL` and add `OPENAI_API_KEY`. To get an admin account, also set `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Then start the server, which creates the tables:
-
-```bash
-uvicorn app.main:app --reload
-```
-
-**2. Start the website** in a second terminal, from the project folder. It opens at http://localhost:5173
-
-```bash
+cd CodeMorph-Ai
 npm install
 npm run dev
 ```
 
-More about the API is in the [backend README](backend/README.md).
+### With the server
 
-## Current limits
+You need Python 3.10 or newer and an empty PostgreSQL database named `codemorph`.
 
-- Every model in the list currently uses OpenAI. The Claude, Gemini and DeepSeek options do not call those services yet.
-- Without an OpenAI key, conversion falls back to simple text rules and the result will not be usable code.
-- The explanation and analysis panels show placeholder text.
-- Payments are not connected.
+```bash
+cd backend
+python -m venv venv
+venv\Scripts\activate        # macOS and Linux: source venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env       # macOS and Linux: cp .env.example .env
+uvicorn app.main:app --reload
+```
 
-## Author
+Fill in `backend/.env` first. Then create `.env.local` in the main folder with `VITE_API_URL=/api/v1` and run `npm run dev` again.
 
-Built by [Vaishnavi Killamsetty](https://github.com/Vaishnavikillamsetty).
+## Test it
+
+```bash
+npm test                                   # needs Python on your PATH
+cd backend && pip install pytest && python -m pytest tests
+```
+
+`npm test` converts more than 50 small programs, runs the original and the result, and compares their output.
+
+## Folders
+
+| Path | What it holds |
+|---|---|
+| `src/convert` | The two converters |
+| `src/lib/runner.ts` | Runs JavaScript and Python safely in the browser |
+| `src/parts` | Editor, animation and workbench |
+| `backend/app` | The optional API |
+| `render.yaml` | Hosting setup for the API |
+
+## Safety
+
+- Passwords are stored as bcrypt hashes, and repeated wrong passwords are blocked for 15 minutes.
+- Every admin request is checked on the server.
+- A failed AI request is reported and does not use up a free conversion. A daily limit caps the AI cost.
+
+Built by Vaishnavi Killamsetty.

@@ -1,56 +1,53 @@
-import os
 import secrets
 from typing import List, Optional
-from pydantic_settings import BaseSettings
-from pydantic import Field
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "CodeMorph AI"
-    VERSION: str = "1.0.0"
+    """Every value can be set as an environment variable or in backend/.env."""
+
+    model_config = SettingsConfigDict(env_file=".env", case_sensitive=True, extra="ignore")
+
+    PROJECT_NAME: str = "CodeMorph"
+    VERSION: str = "2.0.0"
     API_V1_STR: str = "/api/v1"
-    
-    # Environment
-    ENVIRONMENT: str = Field(default="development", env="ENVIRONMENT")
+    ENVIRONMENT: str = "development"
+
     # Signs the logins. Without it a random key is used, so a restart signs everyone out.
-    SECRET_KEY: str = Field(default_factory=lambda: secrets.token_urlsafe(48), env="SECRET_KEY")
+    SECRET_KEY: str = ""
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
 
     # The admin account is created on first start, and only when both are set.
-    ADMIN_EMAIL: Optional[str] = Field(default=None, env="ADMIN_EMAIL")
-    ADMIN_PASSWORD: Optional[str] = Field(default=None, env="ADMIN_PASSWORD")
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
-    
-    # Database - PostgreSQL
-    DATABASE_URL: str = Field(
-        default="postgresql+psycopg2://postgres:postgres@localhost:5432/codemorph",
-        env="DATABASE_URL"
-    )
-    
-    # CORS
-    BACKEND_CORS_ORIGINS: List[str] = [
-        "http://localhost:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:5173",
-        "http://127.0.0.1:3000",
-    ]
-    
-    # AI Model API Keys (Read from environment variables)
-    OPENAI_API_KEY: Optional[str] = Field(default=None, env="OPENAI_API_KEY")
-    GEMINI_API_KEY: Optional[str] = Field(default=None, env="GEMINI_API_KEY")
-    ANTHROPIC_API_KEY: Optional[str] = Field(default=None, env="ANTHROPIC_API_KEY")
-    DEEPSEEK_API_KEY: Optional[str] = Field(default=None, env="DEEPSEEK_API_KEY")
-    
-    # Billing / Stripe
-    STRIPE_SECRET_KEY: Optional[str] = Field(default=None, env="STRIPE_SECRET_KEY")
-    STRIPE_WEBHOOK_SECRET: Optional[str] = Field(default=None, env="STRIPE_WEBHOOK_SECRET")
-    
-    # Free limits
-    FREE_TIER_CONVERSION_LIMIT: int = 5
+    ADMIN_EMAIL: Optional[str] = None
+    ADMIN_PASSWORD: Optional[str] = None
 
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
+    DATABASE_URL: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/codemorph"
+
+    # Websites that may call this API, as a JSON list.
+    BACKEND_CORS_ORIGINS: List[str] = ["http://localhost:5173", "http://127.0.0.1:5173", "https://vaishnavikillamsetty.github.io"]
+
+    OPENAI_API_KEY: Optional[str] = None
+    OPENAI_MODEL: str = "gpt-4o"
+
+    FREE_TIER_CONVERSION_LIMIT: int = 5
+    # Stops the AI bill from growing when many people sign up at once.
+    AI_DAILY_LIMIT: int = 200
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def name_the_driver(cls, url: str) -> str:
+        """Hosts hand out postgres:// addresses. SQLAlchemy needs the driver in the name."""
+        for start in ("postgres://", "postgresql://"):
+            if url.startswith(start):
+                return "postgresql+psycopg2://" + url[len(start):]
+        return url
+
 
 settings = Settings()
 
-if settings.ENVIRONMENT == "production" and "SECRET_KEY" not in settings.model_fields_set:
-    raise RuntimeError("Set SECRET_KEY before running in production.")
+if not settings.SECRET_KEY:
+    if settings.ENVIRONMENT == "production":
+        raise RuntimeError("Set SECRET_KEY before running in production.")
+    settings.SECRET_KEY = secrets.token_urlsafe(48)

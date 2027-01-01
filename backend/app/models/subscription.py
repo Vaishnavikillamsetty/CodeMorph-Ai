@@ -4,6 +4,7 @@ from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Enu
 from sqlalchemy.orm import relationship
 from app.db.session import Base
 
+# Nothing uses this table any more: an admin gives unlimited use instead. It stays so that older databases still match.
 class SubscriptionPlan(str, enum.Enum):
     FREE = "FREE"
     PRO_MONTHLY = "PRO_MONTHLY"

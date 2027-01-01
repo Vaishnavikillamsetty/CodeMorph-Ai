@@ -1,37 +1,36 @@
-from typing import Optional
 from datetime import datetime
-from pydantic import BaseModel, EmailStr
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, Field, computed_field
+
+from app.core.config import settings
 from app.models.user import UserRole
 
 
-class UserBase(BaseModel):
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
     full_name: str
-    username: str
-    email: EmailStr
-    avatar_url: Optional[str] = None
+    email: str
+    role: UserRole
+    is_active: bool
+    free_credits_used: int
+    created_at: Optional[datetime] = None
+
+    @computed_field
+    @property
+    def remaining_free_credits(self) -> Optional[int]:
+        """None means unlimited."""
+        return max(0, settings.FREE_TIER_CONVERSION_LIMIT - self.free_credits_used) if self.role == UserRole.USER else None
 
 
-class UserUpdate(BaseModel):
-    full_name: Optional[str] = None
-    avatar_url: Optional[str] = None
-    password: Optional[str] = None
+class PasswordChange(BaseModel):
+    current_password: str = Field(max_length=200)
+    new_password: str
 
 
 class UserAdminUpdate(BaseModel):
-    """Admin-only: change role, activate/deactivate, reset credits."""
     role: Optional[UserRole] = None
     is_active: Optional[bool] = None
-    free_credits_used: Optional[int] = None
-
-
-class UserResponse(UserBase):
-    id: int
-    role: UserRole
-    is_active: bool
-    is_verified: bool
-    free_credits_used: int
-    remaining_free_credits: int
-    created_at: datetime
-
-    class Config:
-        from_attributes = True
+    free_credits_used: Optional[int] = Field(default=None, ge=0)
