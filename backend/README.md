@@ -10,7 +10,7 @@ Production-ready **FastAPI** backend for **CodeMorph AI**, configured exclusivel
 - **Database**: PostgreSQL (SQLAlchemy 2.0 ORM + `psycopg2-binary` driver)
 - **Migrations**: Alembic
 - **Authentication**: JWT Access Token (Bearer header security)
-- **AI Engine**: Modular AI Provider Factory (OpenAI GPT-4.1, Claude 3.5, Gemini 2.0 Pro, DeepSeek R1)
+- **AI Engine**: OpenAI. The other model names are listed, but do not call their own services yet
 
 ---
 
@@ -40,7 +40,7 @@ GRANT ALL PRIVILEGES ON DATABASE codemorph TO postgres;
 Copy `.env.example` to `.env` and set your PostgreSQL connection string:
 ```env
 ENVIRONMENT=development
-SECRET_KEY=codemorph-ai-super-secret-jwt-key-2026-production-ready
+SECRET_KEY=your_long_random_value
 
 # PostgreSQL Connection String
 DATABASE_URL=postgresql+psycopg2://postgres:postgres@localhost:5432/codemorph

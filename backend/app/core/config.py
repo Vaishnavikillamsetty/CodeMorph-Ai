@@ -1,4 +1,5 @@
 import os
+import secrets
 from typing import List, Optional
 from pydantic_settings import BaseSettings
 from pydantic import Field
@@ -10,12 +11,17 @@ class Settings(BaseSettings):
     
     # Environment
     ENVIRONMENT: str = Field(default="development", env="ENVIRONMENT")
-    SECRET_KEY: str = Field(default="codemorph-ai-super-secret-jwt-key-2026-production-ready", env="SECRET_KEY")
+    # Signs the logins. Without it a random key is used, so a restart signs everyone out.
+    SECRET_KEY: str = Field(default_factory=lambda: secrets.token_urlsafe(48), env="SECRET_KEY")
+
+    # The admin account is created on first start, and only when both are set.
+    ADMIN_EMAIL: Optional[str] = Field(default=None, env="ADMIN_EMAIL")
+    ADMIN_PASSWORD: Optional[str] = Field(default=None, env="ADMIN_PASSWORD")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
     
     # Database - PostgreSQL
     DATABASE_URL: str = Field(
-        default="postgresql+psycopg2://postgres:vaishnavi@localhost:5432/codemorph",
+        default="postgresql+psycopg2://postgres:postgres@localhost:5432/codemorph",
         env="DATABASE_URL"
     )
     
@@ -25,7 +31,6 @@ class Settings(BaseSettings):
         "http://localhost:3000",
         "http://127.0.0.1:5173",
         "http://127.0.0.1:3000",
-        "*"
     ]
     
     # AI Model API Keys (Read from environment variables)
@@ -46,3 +51,6 @@ class Settings(BaseSettings):
         case_sensitive = True
 
 settings = Settings()
+
+if settings.ENVIRONMENT == "production" and "SECRET_KEY" not in settings.model_fields_set:
+    raise RuntimeError("Set SECRET_KEY before running in production.")

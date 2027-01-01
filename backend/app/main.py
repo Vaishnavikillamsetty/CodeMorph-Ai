@@ -12,18 +12,20 @@ from app.core.security import get_password_hash
 Base.metadata.create_all(bind=engine)
 
 def seed_default_admin():
-    """Auto-seed default admin account if no admin exists."""
+    """Create the admin account from ADMIN_EMAIL and ADMIN_PASSWORD if no admin exists."""
+    if not (settings.ADMIN_EMAIL and settings.ADMIN_PASSWORD):
+        return
     db = SessionLocal()
     try:
         admin_user = db.query(User).filter(User.role == UserRole.ADMIN).first()
         if not admin_user:
-            existing = db.query(User).filter(User.email == "admin@codemorph.ai").first()
+            existing = db.query(User).filter(User.email == settings.ADMIN_EMAIL.lower()).first()
             if not existing:
                 admin_user = User(
                     full_name="Admin",
                     username="Admin",
-                    email="admin@codemorph.ai",
-                    hashed_password=get_password_hash("adminpassword123"),
+                    email=settings.ADMIN_EMAIL.lower(),
+                    hashed_password=get_password_hash(settings.ADMIN_PASSWORD),
                     role=UserRole.ADMIN,
                     is_active=True,
                     is_verified=True,
@@ -39,7 +41,7 @@ def seed_default_admin():
                     status=SubscriptionStatus.ACTIVE
                 ))
                 db.commit()
-                print("✅ Seeded default Admin account: admin@codemorph.ai / adminpassword123")
+                print("Created the admin account")
     except Exception as e:
         print(f"Admin seeding notice: {e}")
     finally:
@@ -53,10 +55,7 @@ app = FastAPI(
     description=(
         "## CodeMorph AI — REST API\n\n"
         "**Authentication**: Click **Authorize** and enter your Bearer token "
-        "(`access_token` received from `/api/v1/auth/login` or `/api/v1/auth/signup`).\n\n"
-        "### Default Admin Credentials:\n"
-        "- **Email / Name**: `admin@codemorph.ai` or `Admin` \n"
-        "- **Password**: `adminpassword123`"
+        "(`access_token` received from `/api/v1/auth/login` or `/api/v1/auth/signup`)."
     ),
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     docs_url="/docs",
@@ -82,10 +81,5 @@ def root():
         "app": settings.PROJECT_NAME,
         "version": settings.VERSION,
         "status": "online",
-        "docs": "/docs",
-        "admin_credentials": {
-            "name": "Admin",
-            "email": "admin@codemorph.ai",
-            "password": "adminpassword123"
-        }
+        "docs": "/docs"
     }
