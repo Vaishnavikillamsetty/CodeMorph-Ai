@@ -10,7 +10,7 @@ Production-ready **FastAPI** backend for **CodeMorph AI**, configured exclusivel
 - **Database**: PostgreSQL (SQLAlchemy 2.0 ORM + `psycopg2-binary` driver)
 - **Migrations**: Alembic
 - **Authentication**: JWT Access Token (Bearer header security)
-- **AI Engine**: Modular AI Provider Factory (OpenAI GPT-4.1, Claude 3.5, Gemini 2.0 Pro, DeepSeek R1)
+- **AI Engine**: OpenAI. The other model names are listed, but do not call their own services yet
 
 ---
 
