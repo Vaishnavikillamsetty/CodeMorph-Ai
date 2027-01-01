@@ -40,7 +40,7 @@ GRANT ALL PRIVILEGES ON DATABASE codemorph TO postgres;
 Copy `.env.example` to `.env` and set your PostgreSQL connection string:
 ```env
 ENVIRONMENT=development
-SECRET_KEY=codemorph-ai-super-secret-jwt-key-2026-production-ready
+SECRET_KEY=your_long_random_value
 
 # PostgreSQL Connection String
 DATABASE_URL=postgresql+psycopg2://postgres:postgres@localhost:5432/codemorph

@@ -8,7 +8,7 @@ services:
     environment:
       - ENVIRONMENT=production
       - DATABASE_URL=postgresql+psycopg2://postgres:postgres@db:5432/codemorph
-      - SECRET_KEY=codemorph-ai-super-secret-jwt-key-2026-production-ready
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in backend/.env}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
